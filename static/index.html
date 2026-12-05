@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ITAssetPro 授权管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-primary: #0b1120;
+            --bg-secondary: #111827;
+            --bg-card: #1a2332;
+            --bg-input: #0d1526;
+            --border: #1e2d3d;
+            --border-hover: #2d4a5e;
+            --text-primary: #f1f5f9;
+            --text-secondary: #8b9cb6;
+            --text-muted: #5a6f8a;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --accent-glow: rgba(59, 130, 246, 0.15);
+            --success: #22c55e;
+            --success-bg: rgba(34, 197, 94, 0.1);
+            --warning: #f59e0b;
+            --warning-bg: rgba(245, 158, 11, 0.1);
+            --danger: #ef4444;
+            --danger-bg: rgba(239, 68, 68, 0.1);
+            --sidebar-width: 240px;
+            --header-height: 56px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* Login Page */
+        .login-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--bg-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .login-overlay.hidden { display: none; }
+
+        .login-card {
+            width: 380px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 40px 32px;
+            box-shadow: 0 16px 48px rgba(0,0,0,0.4);
+        }
+
+        .login-brand {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .login-brand .login-logo-icon {
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(135deg, var(--accent), #6366f1);
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 20px;
+            color: #fff;
+            margin-bottom: 14px;
+        }
+
+        .login-brand .login-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .login-brand .login-subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .login-card .form-group {
+            margin-bottom: 18px;
+        }
+
+        .login-error {
+            background: var(--danger-bg);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 13px;
+            color: var(--danger);
+            margin-bottom: 16px;
+            display: none;
+        }
+
+        .login-error.show { display: block; }
+
+        .login-card .btn-primary {
+            width: 100%;
+            justify-content: center;
+            padding: 11px 20px;
+            font-size: 14px;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+        }
+
+        .sidebar-brand {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-brand .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar-brand .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent), #6366f1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            color: #fff;
+        }
+
+        .sidebar-brand .logo-text {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .sidebar-brand .logo-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 1px;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 12px;
+            overflow-y: auto;
+        }
+
+        .nav-section {
+            margin-bottom: 8px;
+        }
+
+        .nav-section-title {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            padding: 8px 12px 6px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            border-radius: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.15s;
+            text-decoration: none;
+            user-select: none;
+        }
+
+        .nav-item:hover {
+            background: rgba(59, 130, 246, 0.08);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background: var(--accent-glow);
+            color: var(--accent);
+        }
+
+        .nav-item .icon {
+            width: 18px;
+            height: 18px;
+            opacity: 0.7;
+            flex-shrink: 0;
+        }
+
+        .nav-item.active .icon { opacity: 1; }
+
+        .sidebar-footer {
+            padding: 16px;
+            border-top: 1px solid var(--border);
+            font-size: 11px;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        /* Main Area */
+        .main {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            height: var(--header-height);
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .topbar-title {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .badge-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .topbar-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .btn-logout {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 5px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-logout:hover {
+            color: var(--danger);
+            border-color: rgba(239, 68, 68, 0.3);
+            background: var(--danger-bg);
+        }
+
+        .content {
+            flex: 1;
+            padding: 28px;
+        }
+
+        /* Page sections */
+        .page { display: none; }
+        .page.active { display: block; }
+
+        /* Dashboard */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .stat-card .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-card .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .stat-card .stat-sub {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .stat-card.accent .stat-value { color: var(--accent); }
+        .stat-card.success .stat-value { color: var(--success); }
+        .stat-card.warning .stat-value { color: var(--warning); }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            padding: 18px 22px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-header h3 {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .card-body {
+            padding: 22px;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            border-color: var(--accent);
+        }
+
+        .form-group textarea {
+            font-family: "Cascadia Code", "Fira Code", "Consolas", monospace;
+            font-size: 13px;
+            resize: vertical;
+            min-height: 90px;
+            line-height: 1.6;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 16px;
+        }
+
+        .form-row .form-group { flex: 1; }
+
+        .form-hint {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-decoration: none;
+            user-select: none;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+        .btn-primary:hover { background: var(--accent-hover); }
+
+        .btn-secondary {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+        .btn-secondary:hover { background: rgba(59, 130, 246, 0.18); }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-secondary);
+        }
+        .btn-ghost:hover { background: rgba(255,255,255,0.05); color: var(--text-primary); }
+
+        .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-icon:hover {
+            background: rgba(255,255,255,0.05);
+            color: var(--text-primary);
+            border-color: var(--border-hover);
+        }
+
+        /* Results */
+        .result-box {
+            margin-top: 20px;
+            border-radius: 8px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .result-box.show { display: block; }
+
+        .result-box.success { border: 1px solid rgba(34, 197, 94, 0.3); }
+        .result-box.error { border: 1px solid rgba(239, 68, 68, 0.3); }
+
+        .result-header {
+            padding: 12px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .result-box.success .result-header {
+            background: var(--success-bg);
+            color: var(--success);
+        }
+
+        .result-box.error .result-header {
+            background: var(--danger-bg);
+            color: var(--danger);
+        }
+
+        .result-body {
+            padding: 16px;
+            background: var(--bg-input);
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        .result-row:last-child { border-bottom: none; }
+        .result-row .label { color: var(--text-secondary); }
+        .result-row .value { color: var(--text-primary); font-weight: 500; }
+
+        .result-key {
+            margin-top: 12px;
+            padding: 14px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-family: "Cascadia Code", "Fira Code", "Consolas", monospace;
+            font-size: 12px;
+            word-break: break-all;
+            line-height: 1.7;
+            color: var(--success);
+            position: relative;
+            user-select: all;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .copy-btn:hover { color: var(--text-primary); border-color: var(--border-hover); }
+        .copy-btn.copied { color: var(--success); border-color: rgba(34,197,94,0.3); }
+
+        /* Table */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        thead th {
+            text-align: left;
+            padding: 12px 16px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tbody td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+
+        tbody tr:hover { background: rgba(59, 130, 246, 0.04); }
+
+        .mono {
+            font-family: "Cascadia Code", "Fira Code", "Consolas", monospace;
+            font-size: 12px;
+        }
+
+        /* Status badges */
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .status-active {
+            background: var(--success-bg);
+            color: var(--success);
+        }
+
+        .status-expired {
+            background: var(--danger-bg);
+            color: var(--danger);
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+
+        .status-active .status-dot { background: var(--success); }
+        .status-expired .status-dot { background: var(--danger); }
+
+        /* Info block */
+        .info-block {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            margin-bottom: 20px;
+        }
+
+        .info-block code {
+            background: rgba(59, 130, 246, 0.1);
+            padding: 2px 7px;
+            border-radius: 4px;
+            color: var(--accent);
+            font-size: 12px;
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state .empty-icon {
+            font-size: 36px;
+            margin-bottom: 12px;
+            opacity: 0.4;
+        }
+
+        .empty-state p { font-size: 13px; }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 20px;
+            font-size: 13px;
+            color: var(--text-primary);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* Mobile */
+        .mobile-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s;
+            }
+
+            .sidebar.open { transform: translateX(0); }
+
+            .main { margin-left: 0; }
+
+            .mobile-toggle { display: block; }
+
+            .form-row { flex-direction: column; gap: 0; }
+
+            .content { padding: 16px; }
+
+            .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+
+            .login-card { width: 90%; max-width: 380px; padding: 28px 20px; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+    </style>
+</head>
+<body>
+
+<!-- Login Overlay -->
+<div class="login-overlay" id="login-overlay">
+    <div class="login-card">
+        <div class="login-brand">
+            <div class="login-logo-icon">IT</div>
+            <div class="login-title">ITAssetPro</div>
+            <div class="login-subtitle">授权管理系统</div>
+        </div>
+        <div class="login-error" id="login-error"></div>
+        <form id="login-form" onsubmit="return doLogin(event)">
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" id="login-username" placeholder="请输入用户名" autocomplete="username" required>
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="login-password" placeholder="请输入密码" autocomplete="current-password" required>
+            </div>
+            <button class="btn btn-primary" type="submit" id="btn-login">登 录</button>
+        </form>
+    </div>
+</div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <div class="logo">
+            <div class="logo-icon">IT</div>
+            <div>
+                <div class="logo-text">ITAssetPro</div>
+                <div class="logo-sub">授权管理系统</div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <div class="nav-section">
+            <div class="nav-section-title">概览</div>
+            <a class="nav-item active" data-page="dashboard">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                仪表盘
+            </a>
+        </div>
+
+        <div class="nav-section">
+            <div class="nav-section-title">管理</div>
+            <a class="nav-item" data-page="keygen">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                密钥管理
+            </a>
+            <a class="nav-item" data-page="issue">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 10v6m0 0l-3-3m3 3l3-3"/><path d="M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+                签发授权
+            </a>
+            <a class="nav-item" data-page="verify">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><path d="M12 2a10 10 0 100 20 10 10 0 000-20z"/></svg>
+                验证授权
+            </a>
+        </div>
+
+        <div class="nav-section">
+            <div class="nav-section-title">记录</div>
+            <a class="nav-item" data-page="history">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                授权记录
+            </a>
+        </div>
+    </nav>
+
+    <div class="sidebar-footer">
+        ITAssetPro v1.0 &middot; 授权管理系统
+    </div>
+</aside>
+
+<!-- Main Content -->
+<div class="main">
+    <header class="topbar">
+        <div style="display:flex;align-items:center;gap:12px;">
+            <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">&#9776;</button>
+            <span class="topbar-title" id="page-title">仪表盘</span>
+        </div>
+        <div class="topbar-actions">
+            <div class="topbar-status">
+                <span class="badge-dot"></span>
+                系统在线
+            </div>
+            <button class="btn-logout" onclick="doLogout()">退出登录</button>
+        </div>
+    </header>
+
+    <div class="content">
+
+        <!-- Dashboard -->
+        <div class="page active" id="page-dashboard">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">累计签发</div>
+                    <div class="stat-value" id="stat-total">0</div>
+                    <div class="stat-sub">已签发的所有授权</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-label">活跃</div>
+                    <div class="stat-value" id="stat-active">0</div>
+                    <div class="stat-sub">有效且未过期</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-label">即将过期</div>
+                    <div class="stat-value" id="stat-expiring">0</div>
+                    <div class="stat-sub">30天内到期</div>
+                </div>
+                <div class="stat-card accent">
+                    <div class="stat-label">已过期</div>
+                    <div class="stat-value" id="stat-expired">0</div>
+                    <div class="stat-sub">已过有效期</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>最近授权</h3>
+                    <button class="btn btn-ghost btn-sm" onclick="navigateTo('history')">查看全部</button>
+                </div>
+                <div class="card-body" id="dashboard-recent">
+                    <div class="empty-state">
+                        <div class="empty-icon">&#128274;</div>
+                        <p>尚未签发任何授权。请先生成密钥并签发第一个授权。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h3>快捷操作</h3></div>
+                <div class="card-body" style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <button class="btn btn-primary" onclick="navigateTo('keygen')">生成密钥</button>
+                    <button class="btn btn-secondary" onclick="navigateTo('issue')">签发授权</button>
+                    <button class="btn btn-secondary" onclick="navigateTo('verify')">验证授权</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Key Management -->
+        <div class="page" id="page-keygen">
+            <div class="card">
+                <div class="card-header"><h3>RSA 密钥对生成器</h3></div>
+                <div class="card-body">
+                    <div class="info-block">
+                        生成 2048 位 RSA 密钥对用于授权签名。<br>
+                        私钥：<code>keys/private.pem</code> &middot; 公钥：<code>keys/public.pem</code><br>
+                        如密钥已存在，请先删除旧文件再重新生成。
+                    </div>
+                    <button class="btn btn-primary" id="btn-keygen" onclick="doKeygen(this)">生成密钥对</button>
+                    <div class="result-box" id="result-keygen">
+                        <div class="result-header" id="keygen-header"></div>
+                        <div class="result-body" id="keygen-body"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Issue License -->
+        <div class="page" id="page-issue">
+            <div class="card">
+                <div class="card-header"><h3>签发新授权</h3></div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label>设备码</label>
+                        <input type="text" id="device-code" placeholder="请输入设备标识">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>资产上限</label>
+                            <input type="number" id="asset-limit" placeholder="> 1000" min="1001">
+                            <div class="form-hint">必须大于免费版上限（1000）</div>
+                        </div>
+                        <div class="form-group">
+                            <label>过期日期</label>
+                            <input type="date" id="expire-date">
+                            <div class="form-hint">授权有效期</div>
+                        </div>
+                    </div>
+                    <div class="form-group" style="display:flex;align-items:center;gap:8px;margin-top:-8px;">
+                        <input type="checkbox" id="permanent-license" style="width:16px;height:16px;accent-color:var(--accent);">
+                        <label for="permanent-license" style="margin:0;font-size:13px;color:var(--text-secondary);text-transform:none;letter-spacing:0;cursor:pointer;">永久授权（不设置过期时间）</label>
+                    </div>
+                    <button class="btn btn-primary" id="btn-issue" onclick="doIssue(this)">签发授权</button>
+
+                    <div class="result-box" id="result-issue">
+                        <div class="result-header" id="issue-header"></div>
+                        <div class="result-body">
+                            <div id="issue-info"></div>
+                            <div class="result-key" id="issue-key" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Verify License -->
+        <div class="page" id="page-verify">
+            <div class="card">
+                <div class="card-header"><h3>验证并解析授权</h3></div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label>授权码</label>
+                        <textarea id="license-key" placeholder="请粘贴授权码（ITAP.xxxxx.xxxxx 格式）"></textarea>
+                    </div>
+                    <button class="btn btn-primary" id="btn-decode" onclick="doDecode(this)">验证授权</button>
+
+                    <div class="result-box" id="result-decode">
+                        <div class="result-header" id="decode-header"></div>
+                        <div class="result-body">
+                            <div id="decode-info"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- License History -->
+        <div class="page" id="page-history">
+            <div class="card">
+                <div class="card-header">
+                    <h3>授权记录</h3>
+                    <button class="btn btn-ghost btn-sm" onclick="clearHistory()">清空记录</button>
+                </div>
+                <div id="history-content">
+                    <div class="empty-state">
+                        <div class="empty-icon">&#128203;</div>
+                        <p>暂无授权记录。签发的授权将显示在此处。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// --- Login ---
+async function doLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-login');
+    const errEl = document.getElementById('login-error');
+    btn.disabled = true;
+    errEl.classList.remove('show');
+
+    const form = new FormData();
+    form.append('username', document.getElementById('login-username').value);
+    form.append('password', document.getElementById('login-password').value);
+
+    try {
+        const resp = await fetch('/api/login', { method: 'POST', body: form });
+        const data = await resp.json();
+        if (resp.ok && !data.error) {
+            document.getElementById('login-overlay').classList.add('hidden');
+            refreshDashboard();
+        } else {
+            errEl.textContent = data.error || '登录失败，请检查用户名和密码';
+            errEl.classList.add('show');
+        }
+    } catch (ex) {
+        errEl.textContent = '无法连接服务器';
+        errEl.classList.add('show');
+    }
+    btn.disabled = false;
+    return false;
+}
+
+async function doLogout() {
+    try {
+        await fetch('/api/logout', { method: 'POST' });
+    } catch (_) {}
+    document.getElementById('login-overlay').classList.remove('hidden');
+    document.getElementById('login-username').value = '';
+    document.getElementById('login-password').value = '';
+    document.getElementById('login-error').classList.remove('show');
+}
+
+// Check session on load
+async function checkSession() {
+    try {
+        const resp = await fetch('/api/keygen', { method: 'GET' });
+        if (resp.status === 401) {
+            document.getElementById('login-overlay').classList.remove('hidden');
+        } else {
+            document.getElementById('login-overlay').classList.add('hidden');
+        }
+    } catch (_) {
+        document.getElementById('login-overlay').classList.remove('hidden');
+    }
+}
+
+// --- Navigation ---
+const navItems = document.querySelectorAll('.nav-item');
+const pages = document.querySelectorAll('.page');
+const pageTitle = document.getElementById('page-title');
+
+const pageTitles = {
+    dashboard: '仪表盘',
+    keygen: '密钥管理',
+    issue: '签发授权',
+    verify: '验证授权',
+    history: '授权记录'
+};
+
+function navigateTo(name) {
+    navItems.forEach(n => n.classList.toggle('active', n.dataset.page === name));
+    pages.forEach(p => p.classList.toggle('active', p.id === 'page-' + name));
+    pageTitle.textContent = pageTitles[name] || name;
+    document.getElementById('sidebar').classList.remove('open');
+    if (name === 'dashboard') refreshDashboard();
+    if (name === 'history') renderHistory();
+}
+
+navItems.forEach(item => {
+    item.addEventListener('click', () => navigateTo(item.dataset.page));
+});
+
+// --- Toast ---
+function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// --- Copy ---
+function copyText(text) {
+    navigator.clipboard.writeText(text).then(() => toast('已复制到剪贴板'));
+}
+
+function addCopyBtn(container) {
+    const btn = document.createElement('button');
+    btn.className = 'copy-btn';
+    btn.textContent = '复制';
+    btn.onclick = function() {
+        const text = container.dataset.key || container.textContent;
+        copyText(text);
+        btn.textContent = '已复制';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('copied'); }, 1500);
+    };
+    container.style.position = 'relative';
+    container.appendChild(btn);
+}
+
+// --- API ---
+async function api(endpoint, body) {
+    const resp = await fetch(endpoint, { method: 'POST', body });
+    if (resp.status === 401) {
+        doLogout();
+        throw new Error('登录已过期，请重新登录');
+    }
+    return resp.json();
+}
+
+function showResult(id, type) {
+    const el = document.getElementById(id);
+    el.className = 'result-box show ' + type;
+}
+
+function hideResult(id) {
+    const el = document.getElementById(id);
+    el.className = 'result-box';
+}
+
+// --- Keygen ---
+async function doKeygen(btn) {
+    btn.disabled = true;
+    hideResult('result-keygen');
+    try {
+        const data = await api('/api/keygen');
+        if (data.error) {
+            document.getElementById('keygen-header').textContent = '错误';
+            document.getElementById('keygen-body').innerHTML = '<div style="color:var(--danger)">' + escHtml(data.error) + '</div>';
+            showResult('result-keygen', 'error');
+        } else {
+            document.getElementById('keygen-header').textContent = '成功';
+            document.getElementById('keygen-body').innerHTML = '<div style="color:var(--success)">' + escHtml(data.message) + '</div>';
+            showResult('result-keygen', 'success');
+        }
+    } catch (e) {
+        document.getElementById('keygen-header').textContent = '请求失败';
+        document.getElementById('keygen-body').innerHTML = '<div style="color:var(--danger)">' + escHtml(e.message) + '</div>';
+        showResult('result-keygen', 'error');
+    }
+    btn.disabled = false;
+}
+
+// --- Issue ---
+async function doIssue(btn) {
+    btn.disabled = true;
+    hideResult('result-issue');
+    const isPermanent = document.getElementById('permanent-license').checked;
+    const form = new FormData();
+    form.append('device_code', document.getElementById('device-code').value.trim());
+    form.append('asset_limit', document.getElementById('asset-limit').value);
+    if (!isPermanent) {
+        form.append('expire_date', document.getElementById('expire-date').value);
+    }
+    try {
+        const data = await api('/api/issue', form);
+        if (data.error) {
+            document.getElementById('issue-header').textContent = '错误';
+            document.getElementById('issue-info').innerHTML = '<div style="color:var(--danger)">' + escHtml(data.error) + '</div>';
+            document.getElementById('issue-key').style.display = 'none';
+            showResult('result-issue', 'error');
+        } else {
+            document.getElementById('issue-header').textContent = '授权已签发';
+            document.getElementById('issue-info').innerHTML =
+                '<div class="result-row"><span class="label">设备码</span><span class="value mono">' + escHtml(data.device_code) + '</span></div>' +
+                '<div class="result-row"><span class="label">资产上限</span><span class="value">' + data.asset_limit + '</span></div>' +
+                '<div class="result-row"><span class="label">过期时间</span><span class="value">' + escHtml(data.expires_at) + '</span></div>';
+            const keyEl = document.getElementById('issue-key');
+            keyEl.textContent = data.license_key;
+            keyEl.dataset.key = data.license_key;
+            keyEl.style.display = 'block';
+            keyEl.querySelectorAll('.copy-btn').forEach(b => b.remove());
+            addCopyBtn(keyEl);
+            showResult('result-issue', 'success');
+            saveLicense(data);
+            toast('授权签发成功');
+        }
+    } catch (e) {
+        document.getElementById('issue-header').textContent = '请求失败';
+        document.getElementById('issue-info').innerHTML = '<div style="color:var(--danger)">' + escHtml(e.message) + '</div>';
+        document.getElementById('issue-key').style.display = 'none';
+        showResult('result-issue', 'error');
+    }
+    btn.disabled = false;
+}
+
+// --- Decode ---
+async function doDecode(btn) {
+    btn.disabled = true;
+    hideResult('result-decode');
+    const form = new FormData();
+    form.append('license_key', document.getElementById('license-key').value.trim());
+    try {
+        const data = await api('/api/decode', form);
+        if (data.error) {
+            document.getElementById('decode-header').textContent = '验证失败';
+            document.getElementById('decode-info').innerHTML = '<div style="color:var(--danger)">' + escHtml(data.error) + '</div>';
+            showResult('result-decode', 'error');
+        } else {
+            document.getElementById('decode-header').textContent = '验证通过';
+            document.getElementById('decode-info').innerHTML =
+                '<div class="result-row"><span class="label">设备码</span><span class="value mono">' + escHtml(data.device_code) + '</span></div>' +
+                '<div class="result-row"><span class="label">资产上限</span><span class="value">' + data.asset_limit + '</span></div>' +
+                '<div class="result-row"><span class="label">过期时间</span><span class="value">' + escHtml(data.expires_at) + '</span></div>' +
+                '<div class="result-row"><span class="label">签发时间</span><span class="value">' + escHtml(data.issued_at) + '</span></div>' +
+                '<div class="result-row"><span class="label">签发者</span><span class="value">' + escHtml(data.issuer) + '</span></div>' +
+                '<div class="result-row"><span class="label">签名</span><span class="value" style="color:var(--success)">已验证</span></div>';
+            showResult('result-decode', 'success');
+        }
+    } catch (e) {
+        document.getElementById('decode-header').textContent = '请求失败';
+        document.getElementById('decode-info').innerHTML = '<div style="color:var(--danger)">' + escHtml(e.message) + '</div>';
+        showResult('result-decode', 'error');
+    }
+    btn.disabled = false;
+}
+
+// --- License History (localStorage) ---
+function getHistory() {
+    try { return JSON.parse(localStorage.getItem('itap_licenses') || '[]'); }
+    catch { return []; }
+}
+
+function saveLicense(data) {
+    const list = getHistory();
+    list.unshift({
+        id: Date.now(),
+        key: data.license_key,
+        device: data.device_code,
+        limit: data.asset_limit,
+        expires: data.expires_at,
+        issued: new Date().toISOString().slice(0, 10)
+    });
+    localStorage.setItem('itap_licenses', JSON.stringify(list));
+}
+
+function clearHistory() {
+    if (!confirm('确定要清空所有授权记录吗？')) return;
+    localStorage.removeItem('itap_licenses');
+    renderHistory();
+    refreshDashboard();
+    toast('记录已清空');
+}
+
+function escHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+
+function isExpired(dateStr) {
+    return new Date(dateStr) < new Date();
+}
+
+function isExpiringSoon(dateStr) {
+    const d = new Date(dateStr);
+    const now = new Date();
+    const diff = (d - now) / (1000 * 60 * 60 * 24);
+    return diff > 0 && diff <= 30;
+}
+
+function renderHistory() {
+    const list = getHistory();
+    const container = document.getElementById('history-content');
+    if (!list.length) {
+        container.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128203;</div><p>暂无授权记录。签发的授权将显示在此处。</p></div>';
+        return;
+    }
+
+    let html = '<div class="table-wrap"><table><thead><tr>' +
+        '<th>设备码</th><th>资产上限</th><th>过期时间</th><th>状态</th><th>签发时间</th><th>操作</th>' +
+        '</tr></thead><tbody>';
+
+    list.forEach(item => {
+        const exp = isExpired(item.expires);
+        const soon = isExpiringSoon(item.expires);
+        const statusCls = exp ? 'status-expired' : 'status-active';
+        const statusTxt = exp ? '已过期' : (soon ? '即将过期' : '活跃');
+
+        html += '<tr>' +
+            '<td class="mono">' + escHtml(item.device) + '</td>' +
+            '<td>' + item.limit + '</td>' +
+            '<td>' + escHtml(item.expires) + '</td>' +
+            '<td><span class="status ' + statusCls + '"><span class="status-dot"></span>' + statusTxt + '</span></td>' +
+            '<td>' + escHtml(item.issued) + '</td>' +
+            '<td style="display:flex;gap:6px;">' +
+                '<button class="btn-icon" title="复制授权码" onclick="copyText(\'' + escHtml(item.key).replace(/'/g, "\\'") + '\')">' +
+                    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>' +
+                '</button>' +
+                '<button class="btn-icon" title="验证" onclick="verifyFromHistory(\'' + escHtml(item.key).replace(/'/g, "\\'") + '\')">' +
+                    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>' +
+                '</button>' +
+                '<button class="btn-icon" title="删除" onclick="deleteLicense(' + item.id + ')">' +
+                    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>' +
+                '</button>' +
+            '</td>' +
+        '</tr>';
+    });
+
+    html += '</tbody></table></div>';
+    container.innerHTML = html;
+}
+
+function deleteLicense(id) {
+    let list = getHistory();
+    list = list.filter(l => l.id !== id);
+    localStorage.setItem('itap_licenses', JSON.stringify(list));
+    renderHistory();
+    refreshDashboard();
+    toast('已删除授权记录');
+}
+
+function verifyFromHistory(key) {
+    document.getElementById('license-key').value = key;
+    navigateTo('verify');
+}
+
+// --- Dashboard ---
+function refreshDashboard() {
+    const list = getHistory();
+    const total = list.length;
+    const active = list.filter(l => !isExpired(l.expires)).length;
+    const expired = list.filter(l => isExpired(l.expires)).length;
+    const expiring = list.filter(l => isExpiringSoon(l.expires)).length;
+
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-active').textContent = active;
+    document.getElementById('stat-expired').textContent = expired;
+    document.getElementById('stat-expiring').textContent = expiring;
+
+    const recent = list.slice(0, 5);
+    const recentEl = document.getElementById('dashboard-recent');
+
+    if (!recent.length) {
+        recentEl.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128274;</div><p>尚未签发任何授权。请先生成密钥并签发第一个授权。</p></div>';
+        return;
+    }
+
+    let html = '<div class="table-wrap"><table><thead><tr>' +
+        '<th>设备码</th><th>资产上限</th><th>过期时间</th><th>状态</th>' +
+        '</tr></thead><tbody>';
+
+    recent.forEach(item => {
+        const exp = isExpired(item.expires);
+        const statusCls = exp ? 'status-expired' : 'status-active';
+        const statusTxt = exp ? '已过期' : '活跃';
+        html += '<tr>' +
+            '<td class="mono">' + escHtml(item.device) + '</td>' +
+            '<td>' + item.limit + '</td>' +
+            '<td>' + escHtml(item.expires) + '</td>' +
+            '<td><span class="status ' + statusCls + '"><span class="status-dot"></span>' + statusTxt + '</span></td>' +
+        '</tr>';
+    });
+
+    html += '</tbody></table></div>';
+    recentEl.innerHTML = html;
+}
+
+// --- Permanent license toggle ---
+document.getElementById('permanent-license').addEventListener('change', function() {
+    const expireInput = document.getElementById('expire-date');
+    if (this.checked) {
+        expireInput.value = '';
+        expireInput.disabled = true;
+        expireInput.style.opacity = '0.4';
+    } else {
+        expireInput.disabled = false;
+        expireInput.style.opacity = '1';
+    }
+});
+
+// --- Init ---
+checkSession();
+</script>
+
+</body>
+</html>
